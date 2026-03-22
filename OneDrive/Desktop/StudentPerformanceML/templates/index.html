@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Performance Predictor</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 30px 15px;
+    }
+
+    .container {
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 20px;
+      padding: 40px;
+      width: 100%;
+      max-width: 800px;
+      color: white;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.8rem;
+      margin-bottom: 5px;
+      color: #e94560;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #aaa;
+      margin-bottom: 30px;
+      font-size: 0.9rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      color: #ccc;
+      font-weight: 500;
+    }
+
+    input, select {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.08);
+      color: white;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border 0.3s;
+    }
+
+    input:focus, select:focus {
+      border-color: #e94560;
+    }
+
+    select option { background: #1a1a2e; color: white; }
+
+    .btn {
+      margin-top: 25px;
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #e94560, #c23152);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, opacity 0.2s;
+    }
+
+    .btn:hover { transform: translateY(-2px); opacity: 0.95; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .result-box {
+      margin-top: 25px;
+      padding: 25px;
+      border-radius: 15px;
+      text-align: center;
+      display: none;
+    }
+
+    .result-box.Distinction {
+      background: linear-gradient(135deg, rgba(46,204,113,0.2), rgba(39,174,96,0.3));
+      border: 1px solid #2ecc71;
+    }
+
+    .result-box.Pass {
+      background: linear-gradient(135deg, rgba(52,152,219,0.2), rgba(41,128,185,0.3));
+      border: 1px solid #3498db;
+    }
+
+    .result-box.Fail {
+      background: linear-gradient(135deg, rgba(231,76,60,0.2), rgba(192,57,43,0.3));
+      border: 1px solid #e74c3c;
+    }
+
+    .result-label {
+      font-size: 2rem;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+
+    .result-confidence {
+      font-size: 1rem;
+      color: #ddd;
+      margin-bottom: 15px;
+    }
+
+    .prob-bars { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+
+    .prob-row { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; }
+
+    .prob-label { width: 100px; text-align: right; color: #ccc; }
+
+    .prob-bar-bg {
+      flex: 1;
+      background: rgba(255,255,255,0.1);
+      border-radius: 10px;
+      height: 10px;
+      overflow: hidden;
+    }
+
+    .prob-bar-fill {
+      height: 100%;
+      border-radius: 10px;
+      transition: width 0.8s ease;
+    }
+
+    .prob-value { width: 50px; color: #ccc; }
+
+    .model-badge {
+      margin-top: 12px;
+      font-size: 0.78rem;
+      color: #aaa;
+    }
+
+    .error-box {
+      margin-top: 20px;
+      padding: 15px;
+      background: rgba(231,76,60,0.2);
+      border: 1px solid #e74c3c;
+      border-radius: 10px;
+      color: #e74c3c;
+      text-align: center;
+      display: none;
+    }
+
+    @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>🎓 Student Performance Predictor</h1>
+  <p class="subtitle">Enter student details to predict academic performance</p>
+
+  <div class="grid">
+    <div class="form-group">
+      <label>Age</label>
+      <input type="number" id="age" min="15" max="30" placeholder="e.g. 20" />
+    </div>
+
+    <div class="form-group">
+      <label>Gender</label>
+      <select id="gender">
+        <option value="">Select</option>
+        <option>Male</option>
+        <option>Female</option>
+        <option>Other</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Study Hours Per Day</label>
+      <input type="number" id="study_hours_per_day" step="0.5" min="0" max="12" placeholder="e.g. 4.5" />
+    </div>
+
+    <div class="form-group">
+      <label>Social Media Hours</label>
+      <input type="number" id="social_media_hours" step="0.5" min="0" max="12" placeholder="e.g. 2.0" />
+    </div>
+
+    <div class="form-group">
+      <label>Netflix Hours</label>
+      <input type="number" id="netflix_hours" step="0.5" min="0" max="12" placeholder="e.g. 1.5" />
+    </div>
+
+    <div class="form-group">
+      <label>Part Time Job</label>
+      <select id="part_time_job">
+        <option value="">Select</option>
+        <option>Yes</option>
+        <option>No</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Attendance Percentage</label>
+      <input type="number" id="attendance_percentage" min="0" max="100" placeholder="e.g. 85" />
+    </div>
+
+    <div class="form-group">
+      <label>Sleep Hours</label>
+      <input type="number" id="sleep_hours" step="0.5" min="0" max="12" placeholder="e.g. 7.0" />
+    </div>
+
+    <div class="form-group">
+      <label>Diet Quality</label>
+      <select id="diet_quality">
+        <option value="">Select</option>
+        <option>Good</option>
+        <option>Fair</option>
+        <option>Poor</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Exercise Frequency (days/week)</label>
+      <input type="number" id="exercise_frequency" min="0" max="7" placeholder="e.g. 3" />
+    </div>
+
+    <div class="form-group">
+      <label>Parental Education Level</label>
+      <select id="parental_education_level">
+        <option value="">Select</option>
+        <option>High School</option>
+        <option>College</option>
+        <option>Postgraduate</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Internet Quality</label>
+      <select id="internet_quality">
+        <option value="">Select</option>
+        <option>Good</option>
+        <option>Average</option>
+        <option>Poor</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Mental Health Rating (1-10)</label>
+      <input type="number" id="mental_health_rating" min="1" max="10" placeholder="e.g. 7" />
+    </div>
+
+    <div class="form-group">
+      <label>Extracurricular Participation</label>
+      <select id="extracurricular_participation">
+        <option value="">Select</option>
+        <option>Yes</option>
+        <option>No</option>
+      </select>
+    </div>
+  </div>
+
+  <button class="btn" onclick="predict()">🔍 Predict Performance</button>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div class="result-box" id="resultBox">
+    <div class="result-label" id="resultLabel"></div>
+    <div class="result-confidence" id="resultConfidence"></div>
+    <div class="prob-bars" id="probBars"></div>
+    <div class="model-badge" id="modelBadge"></div>
+  </div>
+</div>
+
+<script>
+  async function predict() {
+    const btn = document.querySelector('.btn');
+    const errorBox = document.getElementById('errorBox');
+    const resultBox = document.getElementById('resultBox');
+
+    errorBox.style.display = 'none';
+    resultBox.style.display = 'none';
+
+    const fields = [
+      'age','gender','study_hours_per_day','social_media_hours',
+      'netflix_hours','part_time_job','attendance_percentage',
+      'sleep_hours','diet_quality','exercise_frequency',
+      'parental_education_level','internet_quality',
+      'mental_health_rating','extracurricular_participation'
+    ];
+
+    const data = {};
+    for (const field of fields) {
+      const val = document.getElementById(field).value;
+      if (val === '' || val === null) {
+        errorBox.textContent = `⚠️ Please fill in: ${field.replace(/_/g,' ')}`;
+        errorBox.style.display = 'block';
+        return;
+      }
+      data[field] = val;
+    }
+
+    btn.disabled = true;
+    btn.textContent = '⏳ Predicting...';
+
+    try {
+      const response = await fetch('/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+
+      const result = await response.json();
+
+      if (result.error) {
+        errorBox.textContent = '❌ Error: ' + result.error;
+        errorBox.style.display = 'block';
+        return;
+      }
+
+      // Show result
+      resultBox.className = 'result-box ' + result.prediction;
+      document.getElementById('resultLabel').textContent =
+        result.prediction === 'Distinction' ? '🏆 Distinction' :
+        result.prediction === 'Pass' ? '✅ Pass' : '❌ Fail';
+
+      document.getElementById('resultConfidence').textContent =
+        `Confidence: ${result.confidence}%`;
+
+      document.getElementById('modelBadge').textContent =
+        `Model used: ${result.model_used}`;
+
+      // Probability bars
+      const colors = { Distinction: '#2ecc71', Pass: '#3498db', Fail: '#e74c3c' };
+      const probBars = document.getElementById('probBars');
+      probBars.innerHTML = '';
+
+      for (const [cls, prob] of Object.entries(result.probabilities)) {
+        probBars.innerHTML += `
+          <div class="prob-row">
+            <div class="prob-label">${cls}</div>
+            <div class="prob-bar-bg">
+              <div class="prob-bar-fill"
+                style="width:${prob}%; background:${colors[cls] || '#aaa'}">
+              </div>
+            </div>
+            <div class="prob-value">${prob}%</div>
+          </div>`;
+      }
+
+      resultBox.style.display = 'block';
+
+    } catch(err) {
+      errorBox.textContent = '❌ Could not connect to server. Is Flask running?';
+      errorBox.style.display = 'block';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🔍 Predict Performance';
+    }
+  }
+</script>
+</body>
+</html>
